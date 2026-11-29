@@ -110,7 +110,7 @@ document.addEventListener('click',async e=>{
 });
 document.getElementById('presetForm').addEventListener('submit',async e=>{
  e.preventDefault();const f=e.currentTarget;const data=new FormData(f);const file=data.get('file');const payload={name:data.get('name'),version:data.get('version'),description:data.get('description'),productId:data.get('productId')||null,visibility:data.get('visibility'),requiresLicense:true};
- try{if(payload.requiresLicense&&!payload.productId)throw new Error('Choose the compatible EA or untick the licence requirement.');const created=await api('/admin/presets',{method:'POST',body:JSON.stringify(payload)});const upload=new FormData();upload.append('file',file);await api('/admin/presets/'+encodeURIComponent(created.id)+'/upload',{method:'POST',body:upload});f.reset();await load();message('Preset uploaded successfully.','success')}catch(err){message(err.message+' If metadata was saved, it remains as a draft until the file upload succeeds.');}
+ try{if(!payload.productId)throw new Error('Choose the EA this preset belongs to.');const created=await api('/admin/presets',{method:'POST',body:JSON.stringify(payload)});const upload=new FormData();upload.append('file',file);await api('/admin/presets/'+encodeURIComponent(created.id)+'/upload',{method:'POST',body:upload});f.reset();await load();message('Preset uploaded successfully.','success')}catch(err){message(err.message+' If metadata was saved, it remains as a draft until the file upload succeeds.');}
 });
 document.getElementById('emailTemplateSlug').addEventListener('change',e=>renderEmailTemplate(e.target.value));
 document.getElementById('emailTemplateForm').addEventListener('submit',async e=>{
