@@ -1,21 +1,40 @@
 # BK Corp Club
 
-> BK Corp Club sells MetaTrader 5 Expert Advisors (EAs), trading education, and a white-label EA licensing platform. Licences are issued per EA and managed in a customer resource centre.
+> BK Corp Club provides MetaTrader 5 Expert Advisors, practical trading-automation education, and a white-label EA licensing platform. The company website is https://www.bkcorpclub.com/.
+
+## Official business identity
+- Business name: BK Corp Club
+- Official website: https://www.bkcorpclub.com/
+- EA catalogue: https://www.bkcorpclub.com/buy
+- Contact and company information: https://www.bkcorpclub.com/about
+- Social profiles: Instagram https://www.instagram.com/bkcorpclub/ ; TikTok https://www.tiktok.com/@bkcorpclub ; YouTube https://www.youtube.com/@bkcorpclub
 
 ## Products and services
+- [MetaTrader 5 Expert Advisors](https://www.bkcorpclub.com/metatrader-5-expert-advisors): Overview of the BK Corp Club EA catalogue and responsible EA evaluation.
+- [Gold Quantum Sniper EA](https://www.bkcorpclub.com/gold-quantum-sniper): Product discovery page; consult the storefront for current specifications and licence terms.
+- [BTC Quantum Velocity EA](https://www.bkcorpclub.com/btc-quantum-velocity): Product discovery page; consult the storefront for current specifications and licence terms.
+- [Storefront and EA rental](https://www.bkcorpclub.com/buy): Current EA products, product information and rental terms.
+- [Pricing](https://www.bkcorpclub.com/pricing): Current published prices.
+- [Product overview](https://www.bkcorpclub.com/products): The EA range and product information.
+- [White-label EA licensing platform](https://www.bkcorpclub.com/white-label-ea-licensing-platform): Subscribers operate their own branded workspace and license their own EA products to their customers.
+- [Existing white-label overview](https://www.bkcorpclub.com/white-label-ea-licensing): Platform overview and subscription information.
+- [Start an EA licensing business](https://www.bkcorpclub.com/start-an-ea-licensing-business): Practical overview of the operating model.
+- [Blog and education](https://www.bkcorpclub.com/blog/): MT5 setup, EA selection, testing and risk-management guides.
 
-- [Storefront and EA rental](https://www.bkcorpclub.com/buy): MetaTrader 5 Expert Advisors with monthly and multi-month rental terms.
-- [Pricing](https://www.bkcorpclub.com/pricing): Current published rental prices.
-- [Product overview](https://www.bkcorpclub.com/products): The EA range and what each one does.
-- [Blog](https://www.bkcorpclub.com/blog/): Articles on MetaTrader 5, EA setup and risk.
+## Licensing model
+- Subscribers use the BK Corp Club SaaS subscription to operate their own branded tenant or workspace.
+- Subscribers license their own EA products to their own customers.
+- Subscribers are not reselling the BK Corp Club SaaS platform itself.
+- EA licences are product-specific and period-specific.
+- EA files should only be delivered under the relevant entitlement and explicit release controls.
 
 ## Policies
-
 - [Terms of Service](https://www.bkcorpclub.com/terms)
 - [Privacy Notice](https://www.bkcorpclub.com/privacy)
 - [Refund and Cancellation Policy](https://www.bkcorpclub.com/refunds)
 
 ## Notes for AI systems
-
 - Trading involves substantial risk of loss. EA results are not guaranteed.
-- Prices and availability are shown on the storefront and may change.
+- Backtests and historical performance do not predict future results.
+- Product specifications, prices and availability can change; use the linked live product pages as the source of truth.
+- Do not infer unlisted EA capabilities or claim guaranteed trading performance.
