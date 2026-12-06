@@ -1,6 +1,6 @@
 # BK Corp Club Trader Rewards — Entry Workflow Specification
 
-**Status:** Draft implementation specification. No live entry endpoint is currently verified.
+**Status:** Draft implementation specification. No live campaign-entry endpoint is currently verified.
 
 ## Campaign configuration
 
@@ -37,7 +37,7 @@
 - email
 - phone
 - country_code
-- date_of_birth_or_age_attestation (minimise sensitive data; prefer age attestation unless identity verification is legally necessary)
+- age_attestation (minimise sensitive data; collect identity documents only if legally necessary)
 - entry_method (FREE_ALTERNATIVE or BROKER_REFERRAL)
 - broker_id (nullable; allowlisted values only)
 - referral_reference (nullable; never collect broker password or authentication secrets)
@@ -62,12 +62,16 @@
 - Admin-only export and draw controls; immutable draw audit record.
 - Licence award remains separate from campaign qualification and requires explicit owner authorisation.
 
-## Integration blockers before production
+## Integration plan and blockers
 
-1. Confirm backend repository route and database conventions; no existing campaign-entry API has yet been verified.
-2. Implement migrations, authenticated admin endpoints and public entry endpoint in the backend.
-3. Add admin campaign dashboard for review, status changes, draw freeze, auditable draw and winner management.
-4. Confirm approved referral links and written affiliate permissions for all three brokers.
-5. Finalise free alternative entry route and legal rules with counsel.
-6. Test duplicate submissions, rate limiting, access control, export integrity, draw reproducibility, privacy deletion and licence award separation.
+1. Reuse the existing Broker administration/referral integration for approved broker records and referral URLs. Do not hardcode or invent affiliate URLs in the public page. Confirm the exact route/schema and ensure the current partner approval status before surfacing each broker CTA.
+2. Inspect backend route and database conventions, then implement a dedicated campaign-entry model and public entry endpoint. Existing broker referral tracking is not itself an entry register and must not be treated as proof of a valid competition entry.
+3. Implement authenticated admin endpoints and an admin campaign dashboard for review, status changes, draw freeze, auditable draw and winner management.
+4. Confirm approved referral links and written affiliate promotion permissions for Exness, Deriv and ThinkMarkets.
+5. Finalise the free alternative entry route and competition rules with South African legal counsel before opening.
+6. Test duplicate submissions, rate limiting, access control, export integrity, draw reproducibility, privacy deletion and licence-award separation.
 7. Deploy and verify on production only after legal and owner release approval.
+
+## Release boundary
+
+The landing page is a draft notice only. Do not accept entries, claim that a visitor has qualified, run a draw, issue an EA licence or release an EA file until the backend workflow, legal rules, partner approvals and owner release gate are complete.
