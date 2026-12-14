@@ -26,6 +26,8 @@ Legend: [x] done and evidenced, [ ] open, Owner = action needed from Brevis.
 
 ## Sign-off
 
+Status as of 2026-12-14: 0 of 6 P0 blockers complete. Items 9 and 10 are complete. Sign-off is NOT granted. The owner signs only after every P0 row has evidence.
+
 | Role | Name | Date | Signature |
 |------|------|------|-----------|
 | Owner | Brevis Ketley | | |
