@@ -46,3 +46,5 @@ Items 1–5 and 7 need owner input or tools not available to the agent (MetaEdit
 - The corrected workflow commit is on PR #24. Await a fresh GitHub Actions run and inspect its logs before merge. The first run is not a passing test.
 - Scope remains workflow-only. No production Worker, D1, customer/licence records, payments, compiled assets, or login behavior were modified. This smoke test does not validate a real customer/admin sign-in, authenticated workspace data, or refresh persistence.
 - Preserve the outstanding workspace/login investigation and commercial P0 items above. Do not claim production login/workspace repaired until an authenticated browser E2E is completed against the exact deployed build.
+
+- Follow-up browser-test fix committed on the same PR branch: a4aab272c05e9a201af3e367e07863a1a8547d49 converts Playwright navigation URLs to strings. The previous run 49217413809 passed all 8 route checks and 5 referenced assets, then failed at Playwright navigation because the test passed a URL object instead of a string. A new Actions run for this head commit had not appeared at the time of this handoff refresh; verify it before merge.
