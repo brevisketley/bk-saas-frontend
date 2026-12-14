@@ -27,10 +27,12 @@ A frontend gate is GREEN only after the real browser/API flow has been executed 
 - [ ] Manually saving a customer record sends no welcome email.
 - [ ] Customer detail/admin view has a separate explicit Send welcome email action.
 - [ ] Sending a welcome email records a sent state/audit event and marks it complete.
-- [ ] Assigning a licence after the welcome email has been sent does not send another welcome email.
-- [ ] Manual licence assignment sends the licence email with the PDF certificate attached.
-- [ ] The certificate contains the assigned customer, exact EA/product, licence key, issue date and expiry.
-- [ ] Manual licence assignment produces the same licence fulfilment result as owner-approved EA purchase release.
+- [ ] Assigning a temporary licence after the welcome email has been sent does not send another welcome email.
+- [ ] A temporary licence can be suspended/revoked by an admin without customer-facing expiry disclosure.
+- [ ] Manual temporary licence assignment sends only the licence-details email; no PDF certificate is attached.
+- [ ] Manual temporary licence email contains the assigned customer, exact EA/product and licence key, but no expiry date, expiry period or expiry warning.
+- [ ] Manual temporary licence assignment activates the assigned licence and sends the licence-details email, while keeping expiry and suspension controls admin-only.
+- [ ] Owner-approved purchased EA licence release remains separate and sends its PDF certificate with the applicable expiry details.
 - [ ] Purchase payment alone does not activate a licence or unlock an EA download.
 - [ ] Owner approval/release creates or activates the purchased EA licence and sends the certificate email.
 - [ ] Digital purchases are released only after owner approval.
