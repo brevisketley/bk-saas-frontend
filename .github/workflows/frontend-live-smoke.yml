@@ -41,7 +41,7 @@ jobs:
 
           const login = await get(frontend + '/login');
           assert.match(login.body, /id="root"/, 'Login route did not return the React application shell');
-          const mainScriptPath = login.body.match(/<script[^>]+src="([^"]+\\.js)"/)?.[1];
+          const mainScriptPath = login.body.match(/<script[^>]+src="([^"]+\.js)"/)?.[1];
           assert.ok(mainScriptPath, 'Current React application bundle URL was not found');
           const mainScript = await get(new URL(mainScriptPath, frontend).toString());
           assert.match(mainScript.body, /Login-[A-Za-z0-9_-]+\.js/, 'Application bundle is missing its login route chunk');
