@@ -30,11 +30,19 @@ Legend: [x] verified and evidenced, [ ] open, [~] configuration evidence exists 
 |---|-------------|--------|-----------------|
 | 11 | Saving a manually created customer sends no email; a separate explicit Send welcome email action is available. | [ ] | Customer form currently saves without sending, but no separate send action is present in the admin bundle or confirmed backend route. |
 | 12 | Welcome email is tracked as sent and is not automatically sent again when a licence is later assigned. | [ ] | No send-once state or customer welcome-email audit check was confirmed. |
-| 13 | Manual licence creation/assignment sends the same licence email and PDF certificate as approved EA purchase fulfilment, without a duplicate welcome email. | [ ] | Purchase approval sends a PDF certificate. Manual licence notices currently send licence details without the PDF attachment. |
+| 13 | Manual temporary licence creation/assignment sends only a licence-details email; no PDF certificate and no expiry disclosure. | [ ] | Manual licence notices currently send licence details and expose expiry details. Must be changed to omit certificate and all expiry information. This is distinct from purchased EA licences. |
 | 14 | Purchase stays awaiting approval; only owner approval/release activates the EA licence and releases the purchased digital product. | [~] | Worker settings enforce REQUIRE_ORDER_APPROVAL=true; source inspection confirms the manual fulfilment path. End-to-end purchase proof is pending. |
 | 15 | All published presets are shared and downloadable by authenticated customers across all EAs, regardless of which EA they license. | [ ] | Current preset list and download SQL filters by matching EA licence or paid order. This contradicts the shared-preset rule and must be corrected. |
 | 16 | EA binary download is limited to the exact EA covered by the customer's active, valid licence. | [ ] | Current /license/my-licenses response returns the product name but not a download URL. /me/purchases/:orderId/download explicitly blocks EA binaries, and no customer EA download route was found in the deployed Worker source. A protected licence-specific download flow is required. |
 | 17 | Preset access and EA download access are separate entitlements. | [ ] | Must be tested: all presets available across EAs; EA binaries restricted by active, unexpired licence for that exact product. Paid order alone must not unlock an EA binary. |
+
+### Manual temporary licence email policy (owner clarification, 2026-12-14)
+
+- Saving a manually created customer record sends no email.
+- The admin must have a separate explicit Send Welcome Email action; the send event must be recorded to prevent accidental duplicate welcome messages.
+- Assigning a temporary/manual licence sends only the licence-details email. It must not attach a PDF certificate or disclose an expiry date, expiry period, or expiry warning.
+- Admin retains control to suspend/revoke temporary licences at any time. Do not expose internal expiry/suspension controls in the customer email.
+- Purchased EA licences remain a separate flow: owner-approved purchase release sends the purchase/licence email with the PDF certificate and its applicable expiry details.
 
 ## Current Cloudflare production evidence (2026-12-14)
 
@@ -52,7 +60,7 @@ Legend: [x] verified and evidenced, [ ] open, [~] configuration evidence exists 
 | Public HTML metadata, viewport and image alt-text static checks | Pass | Prior audit checked 11 public pages. |
 | Login page source and current React login/reset chunks | Source inspected | Current login component uses #email and #password; the old smoke test expected retired static selectors. |
 | Cloudflare-targeted smoke test | In progress / not signed off | Workflow was rewritten to target www.bkcorpclub.com and stage2-api.bkcorpclub.com; the latest run must complete green before sign-off. |
-| Customer creation / welcome send-once / manual licence certificate | Not tested | Missing functionality identified in source audit. |
+| Customer creation / explicit welcome send-once / temporary manual licence email (no certificate/no expiry disclosure) | Not tested | Missing functionality identified in source audit. |
 | Shared presets and EA-specific binary download | Not tested | Current backend logic does not meet the latest owner requirements. |
 | Payment-to-licence end-to-end | Not run | Requires an owner-approved controlled transaction. |
 | Responsive/accessibility browser audit | Not run | P1 gate 8. |
