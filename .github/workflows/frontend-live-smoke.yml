@@ -1,6 +1,8 @@
 name: Frontend Live Smoke Test
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,55 +13,52 @@ permissions:
 jobs:
   frontend-live-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Test live frontend routes, assets, auth handoff and backend readiness
+
+      - name: Test live Cloudflare frontend, API and commercial gates
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
 
-          const frontend = 'https://bk-saas-licensing-frontend.onrender.com';
-          const backend = 'https://bk-saas-backend.onrender.com';
+          const frontend = 'https://www.bkcorpclub.com';
+          const backend = 'https://stage2-api.bkcorpclub.com';
 
           async function get(url) {
-            const isFrontend = url.startsWith(frontend);
-            let response;
-            let body = '';
-            for (let attempt = 0; attempt < (isFrontend ? 13 : 1); attempt += 1) {
-              response = await fetch(url, { redirect: 'follow', cache: 'no-store' });
-              body = await response.text();
-              if (response.status === 200) return { response, body };
-              // Render static deploys start asynchronously after a push; retry temporary 404s
-              // on frontend routes/assets while the new commit propagates.
-              if (!isFrontend || response.status !== 404 || attempt === 12) break;
-              await new Promise(resolve => setTimeout(resolve, 5000));
-            }
-            assert.equal(response.status, 200, `GET ${url} returned ${response.status}`);
-            return { response, body };
+            const response = await fetch(url, { redirect: 'follow', cache: 'no-store', signal: AbortSignal.timeout(20000) });
+            const body = await response.text();
+            assert.equal(response.status, 200, `GET ${url} returned ${response.status}: ${body.slice(0, 240)}`);
+            return { response, body, json: (() => { try { return JSON.parse(body); } catch { return null; } })() };
           }
 
           const root = await get(frontend + '/');
-          assert.match(root.body, /BK CORP CLUB|BK Corp Club/i, 'Root route did not return the BK Corp Club public landing page');
+          assert.match(root.body, /BK Corp Club/i, 'Root route did not return the BK Corp Club site');
+          assert.match(root.body, /assets\/index-[^"]+\.js/, 'Root page is missing its current application bundle');
 
           const login = await get(frontend + '/login');
-          assert.match(login.body, /id="loginForm"/, 'Direct login route did not serve the functional login page');
-          assert.match(login.body, /login-v2\.js/, 'Login page is missing its authentication script');
-          assert.match(login.body, /reset-password\.html/, 'Login page is missing password recovery');
-          const loginScriptPath = login.body.match(/src="([^"]*login-v2\.js[^"]*)"/)?.[1];
-          assert.ok(loginScriptPath, 'Login authentication script URL was not found');
-          const loginScript = await get(new URL(loginScriptPath, frontend).toString());
-          assert.match(loginScript.body, /auth\/login/, 'Login script is not connected to the authentication endpoint');
-          for (const key of ['saas_token', 'saas_tenant_id', 'saas_tenant_domain']) {
-            assert.ok(loginScript.body.includes(key), `Login script does not persist ${key} for the app session`);
-          }
+          assert.match(login.body, /id="root"/, 'Login route did not return the React application shell');
+          const mainScriptPath = login.body.match(/src="([^"]*assets\/index-[^"]+\.js)"/)?.[1];
+          assert.ok(mainScriptPath, 'Current React application bundle URL was not found');
+          const mainScript = await get(new URL(mainScriptPath, frontend).toString());
+          assert.match(mainScript.body, /Login-[A-Za-z0-9_-]+\.js/, 'Application bundle is missing its login route chunk');
+          assert.match(mainScript.body, /ResetPassword-[A-Za-z0-9_-]+\.js/, 'Application bundle is missing its password reset route chunk');
 
-          const reset = await get(frontend + '/reset-password.html');
-          assert.match(reset.body, /auth\/reset-password/, 'Password reset page is not wired to the reset endpoint');
-          assert.match(reset.body, /token/, 'Password reset page does not handle its reset token');
+          const loginChunkName = mainScript.body.match(/(Login-[A-Za-z0-9_-]+\.js)/)?.[1];
+          const resetChunkName = mainScript.body.match(/(ResetPassword-[A-Za-z0-9_-]+\.js)/)?.[1];
+          assert.ok(loginChunkName && resetChunkName, 'Authentication route chunks were not resolved');
+          const loginChunk = await get(new URL('/assets/' + loginChunkName, frontend).toString());
+          assert.match(loginChunk.body, /Welcome back/, 'Login route component is missing its expected heading');
+          assert.match(loginChunk.body, /id:"email"/, 'Login route is missing the email input');
+          assert.match(loginChunk.body, /id:"password"/, 'Login route is missing the password input');
+          assert.match(loginChunk.body, /Forgot password\?/, 'Login route is missing password recovery');
+          const resetChunk = await get(new URL('/assets/' + resetChunkName, frontend).toString());
+          assert.match(resetChunk.body, /Reset password/, 'Password reset component is missing its submit action');
+          assert.match(resetChunk.body, /id:"pw"/, 'Password reset component is missing the new password input');
+          assert.match(resetChunk.body, /id:"pw2"/, 'Password reset component is missing the confirmation input');
 
           const manager = await get(frontend + '/license-manager.html');
           assert.match(manager.body, /id="productId" required/, 'License Manager is missing the required EA selector');
@@ -67,134 +66,154 @@ jobs:
           assert.doesNotMatch(manager.body, /General \/ Unspecified/, 'License Manager still permits unassigned EA licences');
 
           const health = await get(backend + '/health');
-          assert.match(health.body, /"status":"ok"/, 'Backend health check failed');
-          const ready = await get(backend + '/ready');
-          assert.match(ready.body, /"status":"ready"/, 'Backend readiness check failed');
-          assert.match(ready.body, /"database":"ok"/, 'Backend database readiness check failed');
+          assert.equal(health.json?.ok, true, 'Cloudflare D1 health check did not report ok');
+          assert.equal(health.json?.database, 'cloudflare-d1-primary', 'API is not reporting Cloudflare D1 as primary');
+
+          const catalogue = await get(backend + '/product/all');
+          const products = catalogue.json?.products;
+          assert.ok(Array.isArray(products) && products.length >= 4, 'Public EA catalogue did not return the expected product range');
+          assert.ok(products.every(p => p.status === 'active' && (p.isListed === true || p.isListed === 1)), 'Catalogue exposed a paused or unlisted product');
+          assert.ok(products.every(p => p.downloadUrl == null), 'Public catalogue exposed a downloadable EA file');
+          assert.ok(products.every(p => p.releaseApproved === false || p.releaseApproved === 0), 'A product is marked released without owner approval');
+          assert.ok(products.every(p => Array.isArray(p.pricingTiers)), 'Catalogue is missing active pricing tiers');
+
+          const checkout = await get(backend + '/checkout/status');
+          assert.equal(checkout.json?.mode, 'live', 'PayFast is not configured in live mode');
+          assert.equal(checkout.json?.checkoutEnabled, true, 'Public checkout is not enabled');
+
+          const invalidCheckout = await fetch(backend + '/checkout/create', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-tenant-domain': 'bkcorp' },
+            body: JSON.stringify({ productId: '00000000-0000-0000-0000-000000000000', tierId: 'readiness-invalid', email: 'readiness-invalid@example.invalid' }),
+            redirect: 'manual',
+            signal: AbortSignal.timeout(20000)
+          });
+          assert.ok([400, 403].includes(invalidCheckout.status), `Invalid checkout payload was not safely rejected: ${invalidCheckout.status}`);
 
           const badLogin = await fetch(backend + '/auth/login', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-tenant-domain': 'bkcorp' },
-            body: JSON.stringify({ email: 'frontend-smoke-invalid-user@example.invalid', password: 'invalid-smoke-password' })
+            body: JSON.stringify({ email: 'readiness-invalid-login@example.invalid', password: 'invalid-readiness-password' }),
+            redirect: 'manual'
           });
-          assert.equal(badLogin.status, 401, `Invalid credentials should be rejected with 401, got ${badLogin.status}`);
+          assert.ok([401, 403].includes(badLogin.status), `Invalid credentials were not rejected: ${badLogin.status}`);
 
           const badReset = await fetch(backend + '/auth/reset-password', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-tenant-domain': 'bkcorp' },
-            body: JSON.stringify({})
+            body: '{}',
+            redirect: 'manual'
           });
-          assert.equal(badReset.status, 400, `Malformed password reset should be rejected with 400, got ${badReset.status}`);
+          assert.equal(badReset.status, 400, `Malformed password reset should return 400, got ${badReset.status}`);
+
+          const unauthenticatedMe = await fetch(backend + '/auth/me', { headers: { 'x-tenant-domain': 'bkcorp' } });
+          assert.equal(unauthenticatedMe.status, 401, `Unauthenticated /auth/me should return 401, got ${unauthenticatedMe.status}`);
+
+          for (const route of ['/license/all', '/admin/stats', '/admin/customers', '/rep/all', '/subscription/status', '/presets']) {
+            const response = await fetch(backend + route, { headers: { 'x-tenant-domain': 'bkcorp' } });
+            assert.equal(response.status, 401, `Anonymous GET ${route} should be protected, got ${response.status}`);
+          }
 
           console.log(JSON.stringify({
             ok: true,
             checks: [
-              'root-route',
-              'direct-login-route',
-              'password-recovery-route',
-              'login-session-storage-contract',
-              'spa-js-and-css-assets',
-              'admin-dashboard-registration-onboarding-rep-routes',
-              'backend-health-and-database-readiness',
+              'cloudflare-public-root-and-spa-login-route',
+              'current-login-and-password-reset-chunks',
+              'license-manager-required-ea-selector',
+              'cloudflare-d1-health',
+              'public-catalogue-no-ea-file-release',
+              'payfast-live-checkout-gate',
+              'invalid-checkout-rejected-without-payment',
               'invalid-login-rejected',
-              'malformed-password-reset-rejected'
+              'malformed-password-reset-rejected',
+              'anonymous-session-rejected',
+              'admin-customer-rep-and-preset-routes-protected'
             ]
           }, null, 2));
           NODE
 
-
       - name: Verify branded MT5 licence proxy
         run: |
-          sleep 45
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          const hosts = [
-            { label: 'branded', base: 'https://www.bkcorpclub.com' },
-            { label: 'legacy', base: 'https://bk-saas-backend.onrender.com' }
-          ];
+          const base = 'https://www.bkcorpclub.com';
           const paths = ['/license/activate-v2', '/license/heartbeat-v2', '/license/deactivate-v2'];
           const results = [];
-          for (const host of hosts) {
-            for (const path of paths) {
-              const response = await fetch(host.base + path, {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-tenant-domain': 'bkcorp' },
-                body: '{}',
-                redirect: 'manual',
-                cache: 'no-store',
-                signal: AbortSignal.timeout(15000)
-              });
-              const body = await response.text();
-              const contentType = response.headers.get('content-type') || '';
-              assert.equal(response.status, 400, `${host.label} ${path} expected safe 400 for empty payload, got ${response.status}: ${body.slice(0, 250)}`);
-              assert.match(contentType, /application\/json/i, `${host.label} ${path} returned non-JSON response: ${contentType}`);
-              results.push({ host: host.label, path, status: response.status, contentType });
-            }
+          for (const path of paths) {
+            const response = await fetch(base + path, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', 'accept': 'application/json', 'x-tenant-domain': 'bkcorp' },
+              body: '{}',
+              redirect: 'manual',
+              cache: 'no-store',
+              signal: AbortSignal.timeout(15000)
+            });
+            const body = await response.text();
+            const contentType = response.headers.get('content-type') || '';
+            assert.equal(response.status, 400, `${path} expected safe 400 for empty payload, got ${response.status}: ${body.slice(0, 200)}`);
+            assert.match(contentType, /application\/json/i, `${path} returned non-JSON response: ${contentType}`);
+            results.push({ path, status: response.status, contentType });
           }
           console.log(JSON.stringify({ ok: true, checks: results }, null, 2));
           NODE
 
       - name: Install browser test runtime
         run: |
-          npm install --prefix /tmp/ea-browser-check playwright@1.55.0
-          /tmp/ea-browser-check/node_modules/.bin/playwright install --with-deps chromium
-      - name: Run browser-level login and protected-route regression
+          npm install --prefix /tmp/bk-browser-check playwright@1.55.0
+          /tmp/bk-browser-check/node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run browser-level authentication and protected-route regression
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          import { chromium } from '/tmp/ea-browser-check/node_modules/playwright/index.mjs';
+          import { chromium } from '/tmp/bk-browser-check/node_modules/playwright/index.mjs';
 
-          const frontend = 'https://bk-saas-licensing-frontend.onrender.com';
+          const frontend = 'https://www.bkcorpclub.com';
           const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
-          const page = await browser.newPage();
+          const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
           const pageErrors = [];
           page.on('pageerror', error => pageErrors.push(error.message));
 
           try {
             await page.goto(frontend + '/login', { waitUntil: 'domcontentloaded' });
-            await page.locator('#loginForm').waitFor({ state: 'visible', timeout: 15000 });
-            await page.locator('#email').fill('browser-smoke-invalid-user@example.invalid');
-            await page.locator('#password').fill('Invalid-browser-smoke-password');
-            await page.locator('#submit').click();
-            await page.locator('#message').waitFor({ state: 'visible', timeout: 15000 });
-            const message = await page.locator('#message').innerText();
-            assert.match(message, /invalid credentials/i, `Login form did not display the expected authentication rejection: ${message}`);
+            await page.locator('#email').waitFor({ state: 'visible', timeout: 20000 });
+            await page.locator('#email').fill('browser-readiness-invalid@example.invalid');
+            await page.locator('#password').fill('Invalid-browser-readiness-password');
+            await page.locator('form button[type="submit"]').click();
+            await page.getByText(/invalid|incorrect|failed|unable/i).first().waitFor({ state: 'visible', timeout: 15000 });
 
-            await page.goto(frontend + '/reset-password.html', { waitUntil: 'domcontentloaded' });
-            await page.locator('#email').fill('browser-smoke-no-user@example.invalid');
-            await page.locator('#submit').click();
-            await page.locator('#message.show').waitFor({ state: 'visible', timeout: 15000 });
-            assert.match(await page.locator('#message').innerText(), /if the account exists/i,
-              'Password recovery did not return the generic safe response');
-
-            await page.goto(frontend + '/reset-password.html?token=' + 'a'.repeat(64) + '&tenant=bkcorp', { waitUntil: 'domcontentloaded' });
-            await page.locator('#password').fill('Invalid-reset-test-password');
-            await page.locator('#confirm').fill('Invalid-reset-test-password');
-            await page.locator('#submit').click();
-            await page.locator('#message.show').waitFor({ state: 'visible', timeout: 15000 });
-            assert.match(await page.locator('#message').innerText(), /invalid|expired/i,
-              'Invalid password-reset token was not rejected in the browser');
+            await page.goto(frontend + '/reset-password?token=' + 'a'.repeat(64) + '&tenant=bkcorp', { waitUntil: 'domcontentloaded' });
+            await page.locator('#pw').waitFor({ state: 'visible', timeout: 15000 });
+            await page.locator('#pw').fill('Invalid-reset-readiness-password');
+            await page.locator('#pw2').fill('Invalid-reset-readiness-password');
+            await page.locator('form button[type="submit"]').click();
+            await page.getByText(/invalid|expired|unable|failed/i).first().waitFor({ state: 'visible', timeout: 15000 });
 
             for (const path of ['/admin', '/dashboard', '/rep-dashboard']) {
               await page.goto(frontend + path, { waitUntil: 'domcontentloaded' });
-              await page.waitForTimeout(1800);
-              const currentPath = new URL(page.url()).pathname;
-              const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
-              const redirectedToLogin = normalizedPath === '/login' || normalizedPath === '/login/index.html';
-              assert.ok(redirectedToLogin, `Unauthenticated route ${path} did not redirect to login (current path: ${currentPath})`);
-              assert.ok(await page.locator('body').innerText().then(t => /sign in|welcome back|licensing platform/i.test(t)),
-                `Login UI missing after redirect from ${path}`);
+              await page.locator('#email').waitFor({ state: 'visible', timeout: 15000 });
             }
 
             await page.goto(frontend + '/license-manager.html', { waitUntil: 'domcontentloaded' });
-            await page.waitForTimeout(1200);
-            const legacyPath = new URL(page.url()).pathname;
-            const normalizedLegacyPath = legacyPath.replace(/\/+$/, '') || '/';
-            assert.ok(normalizedLegacyPath === '/login' || normalizedLegacyPath === '/login/index.html',
-              `Unauthenticated legacy License Manager did not redirect to login (current path: ${legacyPath})`);
+            await page.locator('#email').waitFor({ state: 'visible', timeout: 15000 });
+
+            await page.setViewportSize({ width: 375, height: 812 });
+            await page.goto(frontend + '/login', { waitUntil: 'domcontentloaded' });
+            await page.locator('#email').waitFor({ state: 'visible', timeout: 15000 });
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+            assert.equal(overflow, false, 'Login page has horizontal overflow at mobile width');
 
             assert.deepEqual(pageErrors, [], `Browser JavaScript errors: ${pageErrors.join('; ')}`);
-            console.log(JSON.stringify({ ok: true, checks: ['browser-login-invalid-credentials', 'admin-route-requires-login', 'dashboard-route-requires-login', 'rep-route-requires-login', 'legacy-license-manager-requires-admin-login', 'no-browser-runtime-errors'] }, null, 2));
+            console.log(JSON.stringify({ ok: true, checks: [
+              'react-login-invalid-credentials',
+              'invalid-reset-token-rejected',
+              'admin-route-requires-authentication',
+              'customer-dashboard-requires-authentication',
+              'rep-dashboard-requires-authentication',
+              'legacy-license-manager-requires-authentication',
+              'mobile-login-no-horizontal-overflow',
+              'no-browser-runtime-errors'
+            ] }, null, 2));
           } finally {
             await browser.close();
           }
