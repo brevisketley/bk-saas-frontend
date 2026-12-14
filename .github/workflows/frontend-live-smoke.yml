@@ -37,13 +37,13 @@ jobs:
             const response = await fetch(new URL(path, base), { redirect: 'follow', cache: 'no-store' });
             const body = await response.text();
             assert.equal(response.status, 200, `${path} returned HTTP ${response.status}`);
-            assert.match(body, /<html[\\s>]/i, `${path} did not return an HTML document`);
+            assert.match(body, /<html\b/i, `${path} did not return an HTML document`);
             assert.match(body, /BK Corp Club|id=["']root["']/i, `${path} did not return the BK Corp Club application shell`);
             results.push({ path, status: response.status, finalUrl: response.url });
           }
           const login = await fetch(new URL('/login', base), { cache: 'no-store' });
           const html = await login.text();
-          const assets = [...html.matchAll(/(?:src|href)=["']([^"']+\\.(?:js|css)(?:\\?[^"']*)?)["']/gi)].map(m => m[1]);
+          const assets = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css)(?:\?[^"']*)?)["']/gi)].map(m => m[1]);
           assert.ok(assets.length > 0, 'Login shell did not reference JS/CSS assets');
           for (const asset of assets) {
             const response = await fetch(new URL(asset, base), { cache: 'no-store' });
@@ -63,7 +63,7 @@ jobs:
           const pageErrors = [];
           page.on('pageerror', error => pageErrors.push(error.message));
           try {
-            await page.goto(new URL('/login', base), { waitUntil: 'networkidle', timeout: 45000 });
+            await page.goto(new URL('/login', base), { waitUntil: 'domcontentloaded', timeout: 45000 });
             await page.locator('input[type="password"]').first().waitFor({ state: 'visible', timeout: 20000 });
             const passwordCount = await page.locator('input[type="password"]').count();
             assert.ok(passwordCount >= 1, 'Login page did not render a password field');
