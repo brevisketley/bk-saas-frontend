@@ -20,6 +20,8 @@ Disallow: /reports
 Disallow: /api/
 Disallow: /license/
 Disallow: /resources
+Disallow: /brokers
+Disallow: /presets
 Disallow: /license-manager.html
 Disallow: /reset-password.html
 Sitemap: https://www.bkcorpclub.com/sitemap.xml

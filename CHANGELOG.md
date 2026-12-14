@@ -1,5 +1,14 @@
 # BK Corp Club SaaS — Change Log
 
+## 2026-12-14
+
+### Added
+- `COMMERCIAL_READINESS.md` — P0/P1 blocker list and owner sign-off for commercial launch.
+
+### Changed
+- Terms, Privacy and Refund pages now have unique titles and descriptions.
+- `robots.txt` disallows `/brokers` and `/presets`.
+
 ## 2026-08-12
 
 ### Added

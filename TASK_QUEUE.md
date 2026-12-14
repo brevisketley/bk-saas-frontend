@@ -66,6 +66,12 @@ After every material change: inspect full system -> cross-review -> test -> fix 
 The project is 100% only when all critical P0/P1 release gates are production verified and the full purchase-to-activation-to-management journey works without manual intervention from this chat.
 
 
+## 2026-12-14 — Commercial readiness
+
+- [x] Legal page titles and descriptions fixed.
+- [x] robots.txt covers /brokers and /presets.
+- [ ] Blockers 1–6 in COMMERCIAL_READINESS.md need owner action before sign-off.
+
 ## 2026-11-11 — Customer Resource Centre workstream
 
 - [x] Build customer Resource Centre route with My Licences, EA Library, Presets, Brokers and MT5 setup.
