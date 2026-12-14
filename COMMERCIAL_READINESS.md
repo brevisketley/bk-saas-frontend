@@ -31,3 +31,16 @@ Legend: [x] done and evidenced, [ ] open, Owner = action needed from Brevis.
 | Owner | Brevis Ketley | | |
 
 Sign-off is valid only when every P0 row is [x] with evidence in the Evidence column.
+
+## Automated checks run (2026-12-14)
+
+| Check | Result | Notes |
+|-------|--------|-------|
+| lang attribute, viewport meta, image alt text on public pages | Pass | 11 public pages checked statically. |
+| `<h1>` in static HTML | Inconclusive | Several pages have no h1 in the static HTML; they may render it in JavaScript. Needs a browser check (item 6). |
+| Checkout gate in the bundle (feature flag for live checkout) | Not found | Storefront "Buy now" buttons link to `/buy#education`. Nothing in the bundle disables them while payments are unconfigured. Owner decision needed: hide the buttons or show an "unavailable" message until item 1 is done. |
+| Launch-draft notice on policy pages | Visible | The live bundle contains a "working draft / before live checkout is enabled" notice. Remove it once item 3 and 4 are complete. |
+| Live `/buy` purchase flow | Unverified | The static fetch cannot run the app, so no purchase controls were visible. Needs a browser check. |
+| Metadata accuracy | Unverified | The fetch summary and the repo disagree on some meta descriptions. Confirm in a browser before relying on them. |
+
+Next action: owner decides how checkout is gated before payments are live (see the checkout row above).
