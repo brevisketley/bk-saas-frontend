@@ -93,3 +93,11 @@ Every meaningful change must be tested, cross-reviewed, deployed where applicabl
 - Updated the shared MQL5 licensing client and the available Gold Quantum Sniper licensed `.mq5` source to use the branded endpoint.
 - Release limitation: existing compiled `.ex5` binaries are not automatically changed by source edits. The repository does not contain the source for every distributed EA binary, and no MetaEditor compilation has been completed here. Recompile each affected EA from its corresponding source and upload the rebuilt private `.ex5` before claiming every customer binary has migrated.
 - Release limitation: the full frontend CI workflow still has a separate browser regression failure because password recovery reports that Resend delivery is not configured. The dedicated branded proxy test step passed.
+
+
+## 2026-12-14 — Commercial readiness
+
+- Site is NOT commercially ready. Sign-off not granted. See `COMMERCIAL_READINESS.md`.
+- Done: unique titles on Terms/Privacy/Refund; robots.txt covers /brokers and /presets.
+- Open P0: live payments, one test purchase, legal details, legal review, email provider, browser regression.
+- Open issues: checkout not gated in code; live smoke test is stale (targets retired login page); EA binaries need MetaEditor recompile.

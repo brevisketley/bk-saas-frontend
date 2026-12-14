@@ -6,6 +6,8 @@
 - `COMMERCIAL_READINESS.md` — P0/P1 blocker list and owner sign-off for commercial launch.
 
 ### Changed
+- Sign-off status and automated check results recorded in `COMMERCIAL_READINESS.md`.
+- Stale live smoke test failure documented (not yet fixed).
 - Terms, Privacy and Refund pages now have unique titles and descriptions.
 - `robots.txt` disallows `/brokers` and `/presets`.
 
