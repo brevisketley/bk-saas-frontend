@@ -44,3 +44,11 @@ Sign-off is valid only when every P0 row is [x] with evidence in the Evidence co
 | Metadata accuracy | Unverified | The fetch summary and the repo disagree on some meta descriptions. Confirm in a browser before relying on them. |
 
 Next action: owner decides how checkout is gated before payments are live (see the checkout row above).
+
+## CI status (2026-12-14)
+
+- `pages build and deployment`: passing on every push.
+- `Frontend Live Smoke Test`: failing since at least 2026-12-04, before the readiness changes.
+  - Cause: the test still expects the retired static login page (`login-v2.js`, `#loginForm`, `#message`, `#submit`). The React login has no `#loginForm` and `login-v2.js` no longer exists.
+  - The test is stale, not the site. Rewriting it needs a browser run against the live app to confirm the new selectors and the invalid-credentials message. I did not guess them, to avoid a false pass.
+  - Owner or next agent: run the rewrite with a browser, then confirm the job is green before sign-off.
