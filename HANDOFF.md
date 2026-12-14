@@ -36,3 +36,13 @@ Owner supplies items 1, 3 and 5 and decides the checkout gate. Then rebuild stor
 
 ### Blockers
 Items 1–5 and 7 need owner input or tools not available to the agent (MetaEditor, payment credentials, legal review, email API key).
+
+
+## 2026-12-14 — Cloudflare live smoke workflow follow-up
+
+- Replaced the obsolete Render/static-selector smoke workflow in PR #24 with Cloudflare live-site checks against https://www.bkcorpclub.com.
+- The workflow checks HTTP 200 and HTML shell responses for /, /login, /admin, /dashboard, /buy, /terms, /privacy and /refunds; checks JS/CSS assets referenced by /login; then runs Playwright against the login form with a synthetic invalid identity and checks that /admin and /dashboard do not render blank pages or throw page errors.
+- First run 49217099402 failed in the route/asset step due to over-escaped regular expressions in the workflow (the HTML document was returned successfully; the assertion was faulty). The workflow was corrected in commit d33dd1d47e4e30dece89cfa9f6666fdf8f80329e on branch chore/cloudflare-live-smoke-20261214.
+- The corrected workflow commit is on PR #24. Await a fresh GitHub Actions run and inspect its logs before merge. The first run is not a passing test.
+- Scope remains workflow-only. No production Worker, D1, customer/licence records, payments, compiled assets, or login behavior were modified. This smoke test does not validate a real customer/admin sign-in, authenticated workspace data, or refresh persistence.
+- Preserve the outstanding workspace/login investigation and commercial P0 items above. Do not claim production login/workspace repaired until an authenticated browser E2E is completed against the exact deployed build.
